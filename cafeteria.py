@@ -36,6 +36,14 @@ HOJA_DATOS = "cafeteria_v2_ventas_sep_nov_202"
 IMAGEN_GRANOS = "granos_cafe.jpg"
 IMAGEN_TAZA = "cafe_taza.png"
 
+# Estado del sidebar
+if "mostrar_sidebar" not in st.session_state:
+    st.session_state.mostrar_sidebar = True
+
+sidebar_visible = st.session_state.mostrar_sidebar
+ancho_sidebar = "320px" if sidebar_visible else "0px"
+padding_izq = "340px" if sidebar_visible else "20px"
+
 
 # ------------------------------------------------------------
 # IMAGEN LOCAL A BASE64
@@ -74,13 +82,46 @@ else:
 st.markdown(
     f"""
     <style>
-        header {{ visibility: hidden; }}
+        /* Ocultar barra blanca, Deploy y menú de Streamlit SIN tocar el sidebar */
         #MainMenu {{ visibility: hidden; }}
         .stAppDeployButton {{ display: none !important; }}
         .stDeployButton {{ display: none !important; }}
         footer {{ visibility: hidden; }}
         div[data-testid="stToolbar"] {{ display: none !important; }}
+        div[data-testid="stDecoration"] {{ display: none !important; }}
+        header[data-testid="stHeader"] {{
+            background: transparent !important;
+            box-shadow: none !important;
+        }}
 
+        /* ---------- SIDEBAR FIJO ---------- */
+        section[data-testid="stSidebar"] {{
+            display: {"block" if sidebar_visible else "none"} !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            width: {ancho_sidebar} !important;
+            min-width: {ancho_sidebar} !important;
+            max-width: {ancho_sidebar} !important;
+            height: 100vh !important;
+            overflow-y: auto !important;
+            background-color: {CAFE_OSCURO} !important;
+            color: {CREMA} !important;
+            border-right: 2px solid rgba(232,213,189,0.15) !important;
+            z-index: 9999 !important;
+            padding-top: 6px !important;
+        }}
+
+        /* Ocultar controles nativos de colapsar/expandir para no duplicar botones */
+        div[data-testid="stSidebarCollapsedControl"],
+        button[data-testid="stSidebarCollapsedControl"],
+        section[data-testid="stSidebar"] button[data-testid="stSidebarCollapseButton"],
+        section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {{
+            display: none !important;
+        }}
+
+        /* ---------- CONTENIDO PRINCIPAL ---------- */
         .stApp {{
             background-color: {CREMA};
             color: {CAFE_OSCURO};
@@ -89,19 +130,16 @@ st.markdown(
         .block-container {{
             padding-top: 0.9rem;
             padding-bottom: 1.2rem;
-            max-width: 1550px;
+            padding-left: {padding_izq} !important;
+            padding-right: 20px !important;
+            max-width: 100% !important;
         }}
         h1, h2, h3, h4 {{
             color: {CAFE_OSCURO};
             font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
         }}
 
-        /* ---------- SIDEBAR ---------- */
-        section[data-testid="stSidebar"] {{
-            background-color: {CAFE_OSCURO};
-            color: {CREMA};
-            border-right: 2px solid rgba(232,213,189,0.15);
-        }}
+        /* ---------- SIDEBAR INTERNO ---------- */
         section[data-testid="stSidebar"] h1,
         section[data-testid="stSidebar"] h2,
         section[data-testid="stSidebar"] h3,
@@ -112,22 +150,19 @@ st.markdown(
         }}
         section[data-testid="stSidebar"] .stSelectbox label,
         section[data-testid="stSidebar"] .stDateInput label,
-        section[data-testid="stSidebar"] .stTextInput label {{
+        section[data-testid="stSidebar"] .stTextInput label,
+        section[data-testid="stSidebar"] .stMultiSelect label {{
             color: {BEIGE} !important;
             font-weight: 700;
             font-size: 13px;
         }}
         section[data-testid="stSidebar"] div[data-baseweb="select"],
         section[data-testid="stSidebar"] div[data-baseweb="input"],
-        section[data-testid="stSidebar"] div[data-baseweb="base-input"] {{
+        section[data-testid="stSidebar"] div[data-baseweb="base-input"],
+        section[data-testid="stSidebar"] div[data-baseweb="select"] > div {{
             background-color: {BEIGE} !important;
             border-radius: 10px !important;
             border: 1px solid rgba(255,255,255,0.25) !important;
-        }}
-        section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
-        section[data-testid="stSidebar"] div[data-baseweb="input"] > div,
-        section[data-testid="stSidebar"] div[data-baseweb="base-input"] > div {{
-            background-color: {BEIGE} !important;
         }}
         section[data-testid="stSidebar"] div[data-baseweb="select"] *,
         section[data-testid="stSidebar"] div[data-baseweb="select"] span,
@@ -160,6 +195,7 @@ st.markdown(
             background-color: {BEIGE} !important;
             color: {CAFE_OSCURO} !important;
         }}
+
         .sidebar-brand {{
             text-align: center;
             padding: 10px 0 14px 0;
@@ -229,6 +265,24 @@ st.markdown(
             font-size: 16px;
             color: {CREMA} !important;
             line-height: 1.25;
+        }}
+
+        /* ---------- TOGGLE FLOTANTE PARA MOSTRAR/OCULTAR ---------- */
+        div[data-testid="stToggle"] {{
+            position: fixed !important;
+            top: 10px !important;
+            left: 10px !important;
+            z-index: 999999 !important;
+            background-color: {BEIGE} !important;
+            border: 1.5px solid {CAFE_MEDIO} !important;
+            border-radius: 12px !important;
+            padding: 4px 12px !important;
+            box-shadow: 0 3px 10px rgba(56,36,25,0.28) !important;
+            width: auto !important;
+        }}
+        div[data-testid="stToggle"] label p {{
+            color: {CAFE_OSCURO} !important;
+            font-weight: 800 !important;
         }}
 
         /* ---------- BANNER SUPERIOR ---------- */
@@ -737,7 +791,12 @@ if df.empty:
     st.stop()
 
 # ------------------------------------------------------------
-# SIDEBAR CON BUSCADOR DE UN SOLO DÍA
+# TOGGLE NATIVO PARA MOSTRAR/OCULTAR EL SIDEBAR
+# ------------------------------------------------------------
+st.toggle("☰ Filtros", key="mostrar_sidebar")
+
+# ------------------------------------------------------------
+# SIDEBAR
 # ------------------------------------------------------------
 with st.sidebar:
     st.markdown(
@@ -776,11 +835,9 @@ with st.sidebar:
     tamanos = [opcion_todos] + sorted(df["Tamaño"].dropna().unique().tolist())
     filtro_tamano = st.selectbox("Tamaño", tamanos, label_visibility="collapsed")
 
-    # ---- NUEVO: buscador de un solo día ----
     st.markdown("---")
     st.markdown('<div class="filter-label">🔎 Buscar un solo día</div>', unsafe_allow_html=True)
 
-    # 1) Selector de calendario (día exacto)
     fecha_min = df["Fecha"].min().date() if not df["Fecha"].dropna().empty else None
     fecha_max = df["Fecha"].max().date() if not df["Fecha"].dropna().empty else None
     filtro_fecha = st.date_input(
@@ -792,7 +849,6 @@ with st.sidebar:
         key="filtro_fecha_dia",
     )
 
-    # 2) Buscador de texto libre (fecha o día de la semana)
     filtro_texto = st.text_input(
         "Escribe fecha o día (ej: 2026-10-15, 15/10/2026, Lunes)",
         value="",
@@ -807,7 +863,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-# Aplicar filtros base
+# Aplicar filtros
 df_filtrado = df.copy()
 if filtro_mes != opcion_todos:
     df_filtrado = df_filtrado[df_filtrado["Mes"] == filtro_mes]
@@ -822,11 +878,8 @@ if filtro_metodo != opcion_todos:
 if filtro_tamano != opcion_todos:
     df_filtrado = df_filtrado[df_filtrado["Tamaño"] == filtro_tamano]
 
-# Aplicar filtro de fecha exacta (prioridad)
 if filtro_fecha is not None:
     df_filtrado = df_filtrado[df_filtrado["Fecha"].dt.date == filtro_fecha]
-
-# Aplicar buscador de texto si hay algo escrito y no se eligió calendario
 elif filtro_texto and filtro_texto.strip():
     texto = filtro_texto.strip().lower()
     fechas_dia = df_filtrado["Fecha"].dt.strftime("%Y-%m-%d").str.lower()
@@ -846,7 +899,7 @@ kpi = calcular_kpi(df_filtrado)
 kpi_an = calcular_kpis_analiticos(df_filtrado)
 
 # ------------------------------------------------------------
-# BANNER SUPERIOR (muestra el día filtrado si aplica)
+# BANNER SUPERIOR
 # ------------------------------------------------------------
 periodo_txt = "Septiembre – Noviembre 2026"
 if filtro_fecha is not None:
@@ -866,7 +919,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Aviso si el filtro de día deja vacío el dataframe
 if df_filtrado.empty:
     st.warning(
         "⚠️ No hay ventas para ese día/búsqueda con los filtros actuales. "
